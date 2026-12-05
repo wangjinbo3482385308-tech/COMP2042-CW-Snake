@@ -9,12 +9,16 @@ import java.util.Random;
  * Manages obstacle positions, generation, and clearing on the game board.
  */
 public class Obstacle {
+    // Hard cap on total obstacles so the board stays playable.
     private static final int MAX_OBSTACLES = 50;
 
     private final int width;
     private final int height;
+    // Static preset layout restored on every reset.
     private final List<Point> baseObstacles;
+    // All currently active obstacles (preset + dynamic).
     private final List<Point> obstacles;
+    // Obstacles spawned during the current run (for example, by silver coins).
     private final List<Point> dynamicObstacles;
     private final Random random;
 
@@ -87,6 +91,7 @@ public class Obstacle {
             int amount,
             PortalPair portalPair
     ) {
+        // Bound random retries per obstacle to prevent stalls on nearly full boards.
         int maxAttempts = Math.max(1, width * height * 4);
 
         for (int index = 0; index < amount; index++) {
@@ -106,6 +111,7 @@ public class Obstacle {
                 }
             }
 
+            // Stop early if no free cell was found.
             if (candidate == null) {
                 return;
             }
@@ -114,7 +120,7 @@ public class Obstacle {
         }
     }
 
-    // Checks board occupants and active portals before adding a cell.
+    // Checks that the cell is clear of existing obstacles, snake, coin, and active portals.
     private boolean isAvailable(
             Point point,
             Snake snake,
@@ -128,7 +134,6 @@ public class Obstacle {
                 && !isPortalCell(point, portalPair);
     }
 
-    // Reports whether a cell is occupied by an active portal endpoint.
     private boolean isPortalCell(Point point, PortalPair portalPair) {
         if (portalPair == null || !portalPair.isActive()) {
             return false;
@@ -203,6 +208,7 @@ public class Obstacle {
             return;
         }
 
+        // Clear all obstacles within the inclusive square centered on the given cell.
         dynamicObstacles.removeIf(point -> Math.abs(point.x - center.x) <= radius
                 && Math.abs(point.y - center.y) <= radius);
         obstacles.removeIf(point -> Math.abs(point.x - center.x) <= radius

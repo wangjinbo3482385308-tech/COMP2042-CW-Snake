@@ -25,8 +25,7 @@ public class MainMenuController {
 
     private final ViewManager viewManager;
 
-    // Hold the selectable speed modes.
-    // Normal remains the default choice.
+    // Selectable speed modes (Normal is selected by default).
     @FXML
     private RadioButton slowSpeedButton;
     @FXML
@@ -34,8 +33,7 @@ public class MainMenuController {
     @FXML
     private RadioButton fastSpeedButton;
 
-    // Hold the selectable preset level maps.
-    // Classic remains the default choice.
+    // Selectable preset level maps (Classic is selected by default).
     @FXML
     private RadioButton classicLevelButton;
     @FXML
@@ -62,11 +60,8 @@ public class MainMenuController {
         gameStage.show();
     }
 
-    // Builds the game collaborators.
-    // Loads preset level obstacles before creating the initial coin.
+    // Builds the game model, view, and controller for a new session.
     private Scene launchSnake(Stage gameStage) {
-        // Resolve menu selections before building the model.
-        // Keep tier- and level-dependent rules inside Game and Obstacle.
         SpeedTier selectedTier = getSelectedSpeedTier();
         LevelMap selectedLevel = getSelectedLevelMap();
         Game game = new Game(
@@ -80,6 +75,7 @@ public class MainMenuController {
                 game.getWidth(),
                 game.getHeight()
         );
+        // Load preset level obstacles before placing the snake and initial coin.
         obstacle.applyLevelMap(game.getLevelMap());
         Snake snake = new Snake(
                 game.getWidth(),
@@ -106,6 +102,7 @@ public class MainMenuController {
         );
 
         StackPane gamePane = new StackPane();
+        // Size the scene to fit the board, margins, and top HUD bar.
         Scene gameScene = new Scene(
                 gamePane,
                 game.getWidth() * game.getMultiplier() + 40,
@@ -113,21 +110,16 @@ public class MainMenuController {
                         + 40
                         + gameView.getHudReservedHeight()
         );
-        // Capture shortcut presses.
-        // Filter held-key repeats in the controller.
+        // Route key events to the controller and stop the loop when the window closes.
         gameScene.setOnKeyPressed(controller::handle);
-        // Track every key release.
-        // Restore shortcut availability.
         gameScene.setOnKeyReleased(controller::handleKeyReleased);
-        // Stop the gameplay timeline when the game window is closed or hidden.
         gameStage.setOnHidden(e -> controller.stop());
         gameView.makeScene(snake, coin, obstacle);
         gameView.layoutGamePane(gamePane);
         return gameScene;
     }
 
-    // Map the menu selection to a speed tier.
-    // Missing choices safely use normal.
+    // Maps the selected speed button to a speed tier, defaulting to NORMAL.
     private SpeedTier getSelectedSpeedTier() {
         if (slowSpeedButton != null && slowSpeedButton.isSelected()) {
             return SpeedTier.SLOW;
@@ -141,8 +133,7 @@ public class MainMenuController {
         return SpeedTier.NORMAL;
     }
 
-    // Map the menu selection to a preset level map.
-    // Missing choices safely default to classic.
+    // Maps the selected map button to a preset level, defaulting to CLASSIC.
     private LevelMap getSelectedLevelMap() {
         if (pillarsLevelButton != null && pillarsLevelButton.isSelected()) {
             return LevelMap.PILLARS;

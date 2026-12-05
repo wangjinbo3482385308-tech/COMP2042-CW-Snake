@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Verifies pure snake sprite geometry and turn tracking without starting JavaFX Toolkit.
+// Verifies snake sprite rotation math and turn tracking without starting JavaFX.
 @DisplayName("SnakeSpriteRenderer geometry")
 class SnakeSpriteRendererTest {
     private static final int BOARD_WIDTH = 20;
@@ -56,14 +56,14 @@ class SnakeSpriteRendererTest {
                 SnakeSpriteRenderer.computeBodyRotation(verticalBody, new Point(5, 4), 1, 0, BOARD_WIDTH, BOARD_HEIGHT)
         );
 
-        // Segment 1 jumped across a portal from segment 0 (2,2) -> (15,10), but is adjacent to head (15,9) vertically.
+        // Segment 1 jumped across a portal from (2, 2) to (15, 10), but aligns vertically with head (15, 9).
         List<Point> portalSplitBody = List.of(new Point(2, 2), new Point(15, 10));
         assertEquals(
                 0,
                 SnakeSpriteRenderer.computeBodyRotation(portalSplitBody, new Point(15, 9), 1, 270, BOARD_WIDTH, BOARD_HEIGHT)
         );
 
-        // Segment 1 is non-adjacent to both previous and head, so it falls back to head direction (horizontal -> 270).
+        // Segment 1 is not adjacent to either neighbor, so it falls back to the horizontal heading (270).
         assertEquals(
                 270,
                 SnakeSpriteRenderer.computeBodyRotation(portalSplitBody, new Point(18, 18), 1, 90, BOARD_WIDTH, BOARD_HEIGHT)
@@ -94,21 +94,21 @@ class SnakeSpriteRendererTest {
         PortalPair portalPair = new PortalPair();
         portalPair.spawnAt(new Point(4, 5), new Point(16, 15));
 
-        // Tail at (3,5) is directly left of portal A (4,5) while next segment jumped to (16,14).
+        // Tail at (3, 5) sits left of portal A (4, 5), so it points right (90).
         List<Point> splitNearPortalA = List.of(new Point(3, 5), new Point(16, 14));
         assertEquals(
                 90,
                 SnakeSpriteRenderer.computeTailRotation(splitNearPortalA, new Point(16, 13), 0, portalPair, BOARD_WIDTH, BOARD_HEIGHT)
         );
 
-        // Tail at (16,18) is closer to portal B (16,15) along the vertical axis -> points up (0).
+        // Tail at (16, 18) is closer to portal B (16, 15) along y, so it points up (0).
         List<Point> splitDistantFromPortalB = List.of(new Point(16, 18), new Point(4, 4));
         assertEquals(
                 0,
                 SnakeSpriteRenderer.computeTailRotation(splitDistantFromPortalB, new Point(4, 3), 90, portalPair, BOARD_WIDTH, BOARD_HEIGHT)
         );
 
-        // Tail standing directly on portal A falls back to current heading (180).
+        // Tail sitting on portal A falls back to the current heading (180).
         List<Point> tailOnPortal = List.of(new Point(4, 5), new Point(16, 16));
         assertEquals(
                 180,

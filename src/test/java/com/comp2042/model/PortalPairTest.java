@@ -15,9 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Checks portal spawning and traversal.
-// Uses only deterministic model APIs.
-// Verifies scoring and cooldown boundaries.
+// Verifies portal spawning, traversal progress, completion bonuses, and cooldown rules.
 @DisplayName("Portal pair model")
 class PortalPairTest {
     private static final int WIDTH = 20;
@@ -26,17 +24,13 @@ class PortalPairTest {
     private Obstacle obstacle;
     private Game game;
 
-    // Creates a clean game and obstacle board.
-    // Uses a multiplied tier for bonus checks.
-    // Keeps each test independent.
+    // Uses FAST tier (2.0x multiplier) so any unintended scaling of portal bonuses is caught.
     @BeforeEach
     void setUp() {
         obstacle = new Obstacle(WIDTH, HEIGHT);
         game = new Game(WIDTH, HEIGHT, SpeedTier.FAST, false);
     }
 
-    // Starts below the score threshold.
-    // Checks valid free-cell spawning at exactly 100.
     @Test
     @DisplayName("Portals spawn only after the score threshold")
     void spawnsWithinFreeCellsAtThreshold() {
@@ -88,8 +82,6 @@ class PortalPairTest {
         assertEquals(0, pair.getRemainingSegments());
     }
 
-    // Builds a snake with two body segments.
-    // Enters one side of a deterministic pair.
     @Test
     @DisplayName("Traversal completes after every body segment")
     void traversalCompletesAfterAllBodySegments() {
@@ -143,8 +135,7 @@ class PortalPairTest {
         );
     }
 
-    // Grows the snake on the frame after entry.
-    // Checks that growth does not advance the tail count.
+    // Eating a coin keeps the tail in place, so that frame should not reduce remaining segments.
     @Test
     @DisplayName("Growth during traversal delays completion")
     void growthDuringTraversalDoesNotFinishEarly() {
@@ -197,8 +188,6 @@ class PortalPairTest {
         assertEquals(10, game.getInventory().getShopPoints());
     }
 
-    // Starts a traversal with active portal state.
-    // Expects reset to clear all related fields.
     @Test
     @DisplayName("Reset clears portal and traversal state")
     void resetClearsAllPortalState() {
@@ -230,8 +219,7 @@ class PortalPairTest {
         assertEquals(0.0, pair.getCooldownSeconds());
     }
 
-    // Rolls back a portal exit self-collision via shield.
-    // Expects traversal not to begin and no completion bonus to be awarded.
+    // Places portal B on the snake's own body to verify a shield rollback does not start traversal.
     @Test
     @DisplayName("Shield rollback at portal exit does not start traversal or award bonus")
     void shieldRollbackAtPortalExitDoesNotStartTraversalOrAwardBonus() {
@@ -262,8 +250,6 @@ class PortalPairTest {
         assertEquals(0, game.getInventory().getShopPoints());
     }
 
-    // Resets an active traversal for revival.
-    // Expects cleared portals with a full ten-second spawn cooldown.
     @Test
     @DisplayName("Reset with cooldown clears portals and keeps ten-second cooldown")
     void resetWithCooldownClearsPortalsAndKeepsFullCooldown() {
@@ -317,8 +303,7 @@ class PortalPairTest {
         ));
     }
 
-    // Limits the board to two adjacent free cells.
-    // Expects a valid fallback pair.
+    // Leaves only two adjacent free cells on a 2x2 board to verify the fallback spawn path.
     @Test
     @DisplayName("Spawn falls back when no distant pair exists")
     void spawnFallsBackOnCompactBoard() {
@@ -349,8 +334,6 @@ class PortalPairTest {
                 < PortalPair.MIN_PORTAL_DISTANCE);
     }
 
-    // Supplies invalid deterministic coordinates.
-    // Expects placement validation to reject each case.
     @Test
     @DisplayName("Deterministic spawn rejects invalid coordinates")
     void spawnAtRejectsInvalidCoordinates() {
@@ -371,8 +354,6 @@ class PortalPairTest {
         );
     }
 
-    // Repeatedly spawns portals on Arena and Pillars maps.
-    // Expects every endpoint to sit on an open cell with four unobstructed exits.
     @Test
     @DisplayName("Portals on Arena and Pillars avoid corners and wall-adjacent trap cells")
     void portalsOnPresetMapsAvoidWallsAndCorners() {
@@ -402,7 +383,7 @@ class PortalPairTest {
         }
     }
 
-    // Verifies a portal cell is away from board edges and all orthogonal walls.
+    // Verifies a portal cell is away from board edges and has no adjacent walls.
     private static void assertOpenFourExits(Point cell, List<Point> walls) {
         assertTrue(cell.x > 0 && cell.x < WIDTH - 1);
         assertTrue(cell.y > 0 && cell.y < HEIGHT - 1);
@@ -412,8 +393,7 @@ class PortalPairTest {
         assertFalse(walls.contains(new Point(cell.x, cell.y - 1)));
     }
 
-    // Grows a snake once through a coin.
-    // Returns one head and two body segments.
+    // Creates a snake grown once so it has one head and two body segments.
     private Snake snakeWithTwoBodySegments() {
         Obstacle snakeObstacle = new Obstacle(WIDTH, HEIGHT);
         Snake snake = new Snake(
@@ -434,8 +414,7 @@ class PortalPairTest {
         return snake;
     }
 
-    // Moves one frame without growth.
-    // Reports traversal completion.
+    // Advances one non-growing move and returns whether traversal finished on this frame.
     private boolean advanceNormalFrame(
             Snake snake,
             char direction
@@ -457,8 +436,6 @@ class PortalPairTest {
         );
     }
 
-    // Creates a coin at an exact coordinate.
-    // Keeps random generation out of assertions.
     private static Coin fixedCoin(
             Point position,
             Snake snake,
@@ -473,8 +450,6 @@ class PortalPairTest {
         );
     }
 
-    // Checks a point against board limits.
-    // Requires both axes to be valid.
     private static boolean isInsideBoard(Point point) {
         return point.x >= 0
                 && point.x < WIDTH
@@ -482,15 +457,13 @@ class PortalPairTest {
                 && point.y < HEIGHT;
     }
 
-    // Measures grid separation.
-    // Uses Manhattan distance.
+    // Computes Manhattan distance between two grid cells.
     private static int distance(Point first, Point second) {
         return Math.abs(first.x - second.x)
                 + Math.abs(first.y - second.y);
     }
 
-    // Supplies controlled obstacle coordinates.
-    // Avoids random placement in compact-board tests.
+    // Deterministic Obstacle stub that returns a fixed list of obstacle cells.
     private static final class FixedObstacle extends Obstacle {
         private final List<Point> positions;
 
@@ -509,8 +482,7 @@ class PortalPairTest {
         }
     }
 
-    // Supplies a controlled coin coordinate.
-    // Avoids random placement in traversal tests.
+    // Deterministic Coin stub that always reports a fixed position.
     private static final class FixedCoin extends Coin {
         private final Point position;
 

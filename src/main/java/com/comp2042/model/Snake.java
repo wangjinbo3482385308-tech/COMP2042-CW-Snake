@@ -10,6 +10,7 @@ import java.util.List;
  */
 public class Snake {
     private final Point head;
+    // Stored in tail-to-head order: index 0 is the tail tip and the last element is behind the head.
     private final List<Point> body;
     private final int gridWidth;
     private final int gridHeight;
@@ -17,8 +18,11 @@ public class Snake {
 
     private boolean dead;
     private boolean selfCollision;
+    // Temporary border wrapping granted by a blue coin.
     private boolean ignoreBorders;
+    // Permanent border wrapping enabled by game settings.
     private final boolean noBorder;
+    // Head rotation angle in degrees: 0=up, 90=right, 180=down, 270=left.
     private int snakeDir;
 
     /**
@@ -34,6 +38,7 @@ public class Snake {
         this.noBorder = noBorder;
         head = new Point(x / 2, y / 2);
         body = new ArrayList<>();
+        // Place the initial tail one cell to the right since the snake starts facing left.
         body.add(new Point(x / 2 + 1, y / 2));
         gridWidth = x;
         gridHeight = y;
@@ -63,6 +68,7 @@ public class Snake {
         Point previousHead = new Point(head);
         int previousDir = snakeDir;
         selfCollision = false;
+        // Append the old head to the body; the tail is trimmed later unless a coin is collected.
         body.add(new Point(head));
 
         boolean shieldWallRollback;
@@ -77,7 +83,7 @@ public class Snake {
             }
         }
 
-        // Roll back in place after spending a single shield when a wall wrap would self-collide.
+        // Roll back in place after spending a shield if wrapping across a wall would hit the body.
         if (shieldWallRollback) {
             head.setLocation(previousHead);
             snakeDir = previousDir;
@@ -86,13 +92,13 @@ public class Snake {
             return false;
         }
 
-        // Stop immediately after unresolved terrain collisions.
-        // Restore the pending segment to keep the death frame stable.
+        // Undo the pending body segment on terrain death so the final death frame stays intact.
         if (dead) {
             body.remove(body.size() - 1);
             return false;
         }
 
+        // Stepping onto index 0 (the tail tip) is allowed because the tail vacates unless the snake grows.
         if (hitSelf() && !body.get(0).equals(head)) {
             if (inventory != null && inventory.consumeShield()) {
                 head.setLocation(previousHead);
@@ -105,8 +111,7 @@ public class Snake {
             }
         }
 
-        // Undo the pending body increment.
-        // Keep the death frame consistent.
+        // Undo the pending body segment on self-collision death for a clean death frame.
         if (dead && !body.isEmpty()) {
             body.remove(body.size() - 1);
         }
@@ -138,6 +143,7 @@ public class Snake {
         selfCollision = false;
         head.setLocation(new Point(destination));
 
+        // Check for an obstacle at the exit portal; a shield clears it.
         if (obstacle != null
                 && obstacle.getObstacles().contains(head)) {
             if (inventory != null && inventory.consumeShield()) {
@@ -149,6 +155,7 @@ public class Snake {
             }
         }
 
+        // Check for self-collision at the exit portal; a shield rolls the head back.
         if (hitSelf()) {
             if (inventory != null && inventory.consumeShield()) {
                 head.setLocation(previousHead);
@@ -159,9 +166,8 @@ public class Snake {
         }
     }
 
-    // Applies one movement vector and its border behavior.
-    // Returns true when a shield-protected wall hit must roll back in place
-    // because the wrapped landing cell is occupied by a non-tail body segment.
+    // Moves the head one step and handles wall wrapping, obstacles, and shield saves.
+    // Returns true if a shield-protected wall hit must roll back in place to avoid self-collision.
     private boolean moveHead(
             int deltaX,
             int deltaY,
@@ -180,6 +186,7 @@ public class Snake {
                 if (hitsNonTailBody(wrappedTarget)) {
                     return true;
                 }
+                // One shield covers both wrapping across the wall and clearing any obstacle on landing.
                 head.setLocation(wrappedTarget);
                 obstacle.removeObstacleAt(head);
             } else {
@@ -201,8 +208,7 @@ public class Snake {
         return false;
     }
 
-    // Resolves an obstacle at a wrapped destination.
-    // A shield clears the landing cell.
+    // Clears an obstacle on the wrapped landing cell if a shield is available; otherwise dies.
     private void resolveObstacleAtWrappedHead(PlayerInventory inventory) {
         if (!obstacle.getObstacles().contains(head)) {
             return;
@@ -215,12 +221,11 @@ public class Snake {
         }
     }
 
-    // Places a wrapped head on the opposite board edge.
     private void wrapHead(int deltaX, int deltaY) {
         head.setLocation(computeWrappedHead(deltaX, deltaY));
     }
 
-    // Computes the opposite-edge coordinate for an out-of-bounds movement vector.
+    // Computes the matching cell on the opposite edge of the board.
     private Point computeWrappedHead(int deltaX, int deltaY) {
         if (deltaY < 0) {
             return new Point(head.x, gridHeight - 1);
@@ -237,8 +242,7 @@ public class Snake {
         return new Point(head);
     }
 
-    // Checks whether a landing cell overlaps any non-tail body segment.
-    // Skips index 0 because the tail vacates unless the snake grows.
+    // Skips index 0 because the tail tip vacates unless the snake grows.
     private boolean hitsNonTailBody(Point target) {
         for (int index = 1; index < body.size(); index++) {
             if (body.get(index).equals(target)) {
@@ -248,7 +252,6 @@ public class Snake {
         return false;
     }
 
-    // Reports grid coordinates outside the playable board.
     private boolean isOutsideBoard() {
         return head.getX() < 0
                 || head.getY() < 0
@@ -279,6 +282,7 @@ public class Snake {
      */
     public boolean ateCoin(Coin coin) {
         boolean ate = head.equals(coin.getPos());
+        // Remove the tail tip when no coin is eaten to keep length constant.
         if (!ate) {
             body.remove(0);
         }
@@ -357,22 +361,23 @@ public class Snake {
         snakeDir = 270;
         head.setLocation(centerX, centerY);
 
+        // Clear a 3x3 safe zone around the respawned head.
         if (obstacle != null) {
             obstacle.clearAreaAround(head, 1);
         }
 
+        // Halve body length (minimum 1) and clamp to the space available to the right of center.
         int requestedSize = Math.max(1, body.size() / 2);
         int availableCells = Math.max(0, width - 1 - centerX);
         int newBodySize = Math.min(requestedSize, availableCells);
         body.clear();
 
-        // Keep the established tail-to-head order.
-        // Farthest cells are stored first.
+        // Rebuild body in tail-to-head order, from farthest right back toward the head.
         for (int offset = newBodySize; offset >= 1; offset--) {
             body.add(new Point(centerX + offset, centerY));
         }
 
-        // Clear any obstacle underneath the rebuilt body segments.
+        // Remove any obstacles directly under the rebuilt body segments.
         if (obstacle != null) {
             for (Point segment : body) {
                 obstacle.removeObstacleAt(segment);

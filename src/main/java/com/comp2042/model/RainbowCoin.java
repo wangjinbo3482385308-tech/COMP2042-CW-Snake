@@ -4,6 +4,7 @@ package com.comp2042.model;
  * Represents a rainbow coin that grants a temporary movement speed boost.
  */
 public class RainbowCoin extends Coin {
+    // Extra cells per second added on top of the session's base speed.
     private static final double SPEED_BONUS = 5;
 
     /**
@@ -47,6 +48,7 @@ public class RainbowCoin extends Coin {
     @Override
     public void applyEffect(Game game, Snake snake, Obstacle obstacle) {
         super.applyEffect(game, snake, obstacle);
+        // Add to base speed rather than current speed so back-to-back rainbow coins do not stack.
         game.setCurrentSpeed(game.getSpeed() + SPEED_BONUS);
     }
 

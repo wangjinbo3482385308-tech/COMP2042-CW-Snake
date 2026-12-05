@@ -19,8 +19,7 @@ public class PlayerInventory {
     private int shieldPurchases;
     private double magnetTimeRemaining;
     private boolean hasReviveStone;
-    // Enforces one revive per run.
-    // This state persists after consumption.
+    // Stays true after the revive stone is spent so a player can only revive once per run.
     private boolean reviveStoneUsed;
 
     /**
@@ -94,6 +93,7 @@ public class PlayerInventory {
      * @param deltaSeconds elapsed gameplay time in seconds
      */
     public void tickMagnet(double deltaSeconds) {
+        // Negated check also ignores NaN values.
         if (!(deltaSeconds > 0.0)) {
             return;
         }
@@ -121,6 +121,7 @@ public class PlayerInventory {
      * @return {@code true} if the magnet is active and the coin is within range
      */
     public boolean isWithinMagnetRange(Point head, Point coinPos) {
+        // Ignore inactive magnets and off-board sentinel coin positions (-1, -1).
         if (!isMagnetActive()
                 || head == null
                 || coinPos == null
@@ -129,6 +130,7 @@ public class PlayerInventory {
             return false;
         }
 
+        // Chebyshev distance <= 2 covers the 5x5 square around the snake head.
         return Math.abs(head.x - coinPos.x) <= MAGNET_RADIUS
                 && Math.abs(head.y - coinPos.y) <= MAGNET_RADIUS;
     }

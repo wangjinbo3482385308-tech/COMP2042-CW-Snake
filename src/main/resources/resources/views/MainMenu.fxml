@@ -9,42 +9,37 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
+<!-- Fixed-size main menu container bound to MainMenuController -->
 <AnchorPane id="backgroundPane" maxHeight="400.0" maxWidth="550.0" minHeight="400.0" minWidth="550.0" prefHeight="400.0" prefWidth="550.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.comp2042.controller.MainMenuController">
     <stylesheets>
         <URL value="@styling.css" />
     </stylesheets>
     <fx:define>
-        <!-- Group all selectable speed modes. -->
-        <!-- Keep only one tier active. -->
+        <!-- Exclusive toggle groups for speed tier and level map options -->
         <ToggleGroup fx:id="speedTierGroup" />
-        <!-- Group all selectable preset level maps. -->
         <ToggleGroup fx:id="levelMapGroup" />
     </fx:define>
     <children>
-        <!-- Keep the game title visible. -->
-        <!-- Center it above the options. -->
+        <!-- Game title -->
         <Label id="title" alignment="CENTER" contentDisplay="CENTER" layoutY="30.0" prefHeight="45.0" prefWidth="550.0" text="Snake Game" textAlignment="CENTER" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-        <!-- Describe the speed and score rule. -->
-        <!-- Keep the heading compact. -->
+
+        <!-- Speed mode and score multiplier selection (Normal by default) -->
         <Label alignment="CENTER" contentDisplay="CENTER" layoutY="88.0" prefHeight="26.0" prefWidth="550.0" style="-fx-font-size: 17;" text="Speed Mode / Score Multiplier" textAlignment="CENTER" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-        <!-- Present all tiers and multipliers clearly. -->
-        <!-- Keep Normal selected for first launch. -->
         <VBox alignment="CENTER" layoutX="175.0" layoutY="118.0" prefWidth="200.0" spacing="6.0" style="-fx-font-family: 'SF Pixelate'; -fx-font-size: 16;">
             <RadioButton fx:id="slowSpeedButton" mnemonicParsing="false" text="Slow (1.0x)" toggleGroup="$speedTierGroup" />
             <RadioButton fx:id="normalSpeedButton" mnemonicParsing="false" selected="true" text="Normal (1.5x)" toggleGroup="$speedTierGroup" />
             <RadioButton fx:id="fastSpeedButton" mnemonicParsing="false" text="Fast (2.0x)" toggleGroup="$speedTierGroup" />
         </VBox>
-        <!-- Select the preset level layout. -->
+
+        <!-- Preset level map selection (Classic by default) -->
         <Label alignment="CENTER" contentDisplay="CENTER" layoutY="212.0" prefHeight="26.0" prefWidth="550.0" style="-fx-font-size: 17;" text="Level Map" textAlignment="CENTER" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" />
-        <!-- Present all preset maps on a single compact row. -->
-        <!-- Keep Classic selected by default. -->
         <HBox alignment="CENTER" layoutY="244.0" prefWidth="550.0" spacing="24.0" style="-fx-font-family: 'SF Pixelate'; -fx-font-size: 16;" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0">
             <RadioButton fx:id="classicLevelButton" mnemonicParsing="false" selected="true" text="Classic" toggleGroup="$levelMapGroup" />
             <RadioButton fx:id="pillarsLevelButton" mnemonicParsing="false" text="Pillars" toggleGroup="$levelMapGroup" />
             <RadioButton fx:id="arenaLevelButton" mnemonicParsing="false" text="Arena" toggleGroup="$levelMapGroup" />
         </HBox>
-        <!-- Keep the start action clear. -->
-        <!-- Place it below the level options. -->
+
+        <!-- Start game button -->
         <Button fx:id="btn_start" layoutY="312.0" minHeight="40.0" minWidth="115.0" mnemonicParsing="false" onAction="#handleStart" prefHeight="40.0" prefWidth="115.0" styleClass="startAndQuitBtn" text="Start" textFill="WHITE" AnchorPane.leftAnchor="217.5" />
     </children>
 </AnchorPane>

@@ -18,11 +18,11 @@ public enum LevelMap {
     /** Symmetric corridor arena with corner walls, inner baffles, and wide passages. */
     ARENA("Arena");
 
+    // Keep at least 4 cells directly ahead of the starting head clear.
     private static final int SAFE_AHEAD_CELLS = 4;
 
     private final String displayName;
 
-    // Stores the immutable menu and HUD label for this preset map.
     LevelMap(String displayName) {
         this.displayName = displayName;
     }
@@ -50,6 +50,7 @@ public enum LevelMap {
             return Collections.emptyList();
         }
 
+        // LinkedHashSet avoids duplicate cells while keeping layout order deterministic.
         Set<Point> obstacles = new LinkedHashSet<>();
         if (this == PILLARS) {
             buildPillars(obstacles, width, height);
@@ -59,7 +60,7 @@ public enum LevelMap {
         return List.copyOf(obstacles);
     }
 
-    // Places four symmetric pillars in the board quadrants.
+    // Places four symmetric square pillars, one in each quadrant.
     private static void buildPillars(
             Set<Point> obstacles,
             int width,
@@ -69,12 +70,14 @@ public enum LevelMap {
             return;
         }
 
+        // Use 2x2 pillars on boards at least 12x12, and 1x1 on smaller boards.
         int pillarSize = (width >= 12 && height >= 12) ? 2 : 1;
         int leftX = width >= 12 ? Math.max(2, width / 4 - 1) : 1;
         int rightX = width - pillarSize - leftX;
         int topY = height >= 12 ? Math.max(2, height / 4 - 1) : 1;
         int bottomY = height - pillarSize - topY;
 
+        // Abort if opposing pillars would touch or overlap.
         if (leftX + pillarSize > rightX || topY + pillarSize > bottomY) {
             return;
         }
@@ -85,7 +88,7 @@ public enum LevelMap {
         addBlock(obstacles, rightX, bottomY, pillarSize, width, height);
     }
 
-    // Places four symmetric corner corridors and optional inner horizontal baffles.
+    // Places four symmetric L-shaped corner walls and optional inner horizontal baffles.
     private static void buildArena(
             Set<Point> obstacles,
             int width,
@@ -95,6 +98,7 @@ public enum LevelMap {
             return;
         }
 
+        // Keep an outer corridor of at least 2 cells and a central gap of at least 2 cells.
         int marginX = Math.max(2, width / 6);
         int marginY = Math.max(2, height / 6);
         int maxArmX = Math.max(1, (width - 2 * marginX - 2) / 2);
@@ -107,6 +111,7 @@ public enum LevelMap {
         int topY = marginY;
         int bottomY = height - 1 - marginY;
 
+        // Horizontal arms of the four L-shaped corners.
         for (int offset = 0; offset < armX; offset++) {
             addIfValid(obstacles, leftX + offset, topY, width, height);
             addIfValid(obstacles, rightX - offset, topY, width, height);
@@ -114,6 +119,7 @@ public enum LevelMap {
             addIfValid(obstacles, rightX - offset, bottomY, width, height);
         }
 
+        // Vertical arms of the four corners (start at 1 to avoid duplicating corners).
         for (int offset = 1; offset < armY; offset++) {
             addIfValid(obstacles, leftX, topY + offset, width, height);
             addIfValid(obstacles, rightX, topY + offset, width, height);
@@ -121,6 +127,7 @@ public enum LevelMap {
             addIfValid(obstacles, rightX, bottomY - offset, width, height);
         }
 
+        // Add upper and lower inner baffles only when they leave space around the center row.
         int centerY = height / 2;
         int innerTopY = topY + armY;
         int innerBottomY = height - 1 - innerTopY;
@@ -134,7 +141,6 @@ public enum LevelMap {
         }
     }
 
-    // Adds a square obstacle block anchored at (startX, startY).
     private static void addBlock(
             Set<Point> obstacles,
             int startX,
@@ -150,7 +156,7 @@ public enum LevelMap {
         }
     }
 
-    // Adds a coordinate only if it is within bounds and outside the safe spawn lane.
+    // Skips cells outside the board or inside the snake's starting safe lane.
     private static void addIfValid(
             Set<Point> obstacles,
             int x,
@@ -167,8 +173,7 @@ public enum LevelMap {
         obstacles.add(new Point(x, y));
     }
 
-    // Protects the initial head (centerX, centerY), initial body (centerX + 1, centerY),
-    // and at least four cells directly ahead along the initial LEFT direction.
+    // Protects the initial head, initial tail, and 4 cells ahead along the starting LEFT direction.
     private static boolean isInSafeSpawnZone(
             int x,
             int y,

@@ -13,9 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Checks obstacle placement and lifecycle behavior.
-// Verifies bounds and occupied-cell avoidance.
-// Keeps repeated generation within its limit.
+// Verifies obstacle generation bounds, collision avoidance, cap enforcement, and reset.
 @DisplayName("Obstacle model")
 class ObstacleTest {
     private static final int WIDTH = 20;
@@ -25,8 +23,6 @@ class ObstacleTest {
     private Coin coin;
     private Obstacle obstacle;
 
-    // Creates a fresh board and occupants.
-    // Shares one obstacle model per test.
     @BeforeEach
     void setUp() {
         obstacle = new Obstacle(WIDTH, HEIGHT);
@@ -34,8 +30,6 @@ class ObstacleTest {
         coin = new Coin(WIDTH, HEIGHT, snake, obstacle);
     }
 
-    // Generates a group of obstacles.
-    // Expects every coordinate inside the board.
     @Test
     @DisplayName("Generated obstacles stay inside the board")
     void generatedObstaclesStayInsideBoard() {
@@ -50,8 +44,6 @@ class ObstacleTest {
         }
     }
 
-    // Generates a group on an occupied board.
-    // Expects unique free cells only.
     @Test
     @DisplayName("Generated obstacles avoid all occupied cells")
     void generatedObstaclesAvoidOccupiedCells() {
@@ -67,8 +59,6 @@ class ObstacleTest {
         }
     }
 
-    // Fills obstacles across multiple calls.
-    // Expects the limit and reset contract.
     @Test
     @DisplayName("Repeated generation respects the cap and reset clears the board")
     void repeatedGenerationRespectsCapAndResetClears() {
@@ -86,8 +76,7 @@ class ObstacleTest {
         assertTrue(obstacle.getObstacles().isEmpty());
     }
 
-    // Spawns obstacles on a compact board with active portals.
-    // Expects active portal cells to remain unobstructed.
+    // Uses a tight 3x3 board to ensure heavy obstacle spawning still leaves both portal cells clear.
     @Test
     @DisplayName("Generated obstacles avoid active portal cells")
     void generatedObstaclesAvoidActivePortals() {

@@ -15,9 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Checks coin placement and power-up effects.
-// Also verifies factory behavior.
-// Uses fixed cells for deterministic assertions.
+// Verifies coin placement, power-up coin effects, and CoinFactory behavior.
 @DisplayName("Coin and coin factory models")
 class CoinAndFactoryTest {
     private static final int WIDTH = 20;
@@ -27,8 +25,6 @@ class CoinAndFactoryTest {
     private Snake snake;
     private Obstacle obstacle;
 
-    // Creates normal gameplay settings.
-    // Starts with an empty obstacle board.
     @BeforeEach
     void setUp() {
         game = new Game(WIDTH, HEIGHT, false, 'N');
@@ -36,8 +32,6 @@ class CoinAndFactoryTest {
         snake = new Snake(WIDTH, HEIGHT, false, obstacle);
     }
 
-    // Occupies selected cells with obstacles.
-    // Expects a valid free coin cell.
     @Test
     @DisplayName("A normal coin avoids the snake and obstacles")
     void normalCoinAvoidsSnakeAndObstacles() {
@@ -58,8 +52,7 @@ class CoinAndFactoryTest {
         assertFalse(occupiedObstacle.getObstacles().contains(position));
     }
 
-    // Leaves only the top-left cell free.
-    // Expects the coin to choose it exactly.
+    // Blocks every cell except (0, 0) on a 3x3 board so the coin has only one valid cell.
     @Test
     @DisplayName("A coin lands on the only free cell")
     void coinUsesOnlyFreeCellExactly() {
@@ -76,8 +69,7 @@ class CoinAndFactoryTest {
         assertEquals(onlyFreeCell, placedCoin.getPos());
     }
 
-    // Occupies every board cell.
-    // Expects the safe invalid coordinate.
+    // Fills all 9 cells on a 3x3 board to verify the (-1, -1) fallback coordinate.
     @Test
     @DisplayName("A coin returns an invalid position on a full board")
     void fullBoardCoinReturnsInvalidPosition() {
@@ -93,8 +85,6 @@ class CoinAndFactoryTest {
         assertEquals(new Point(-1, -1), placedCoin.getPos());
     }
 
-    // Applies the gold coin effect.
-    // Expects its high point value.
     @Test
     @DisplayName("Gold coin awards the high-value score")
     void goldCoinAwardsHighValueScore() {
@@ -107,8 +97,6 @@ class CoinAndFactoryTest {
         assertEquals(CoinType.GOLD, goldCoin.getType());
     }
 
-    // Applies the rainbow coin effect.
-    // Expects points and a speed increase.
     @Test
     @DisplayName("Rainbow coin awards points and increases speed")
     void rainbowCoinAwardsPointsAndIncreasesSpeed() {
@@ -124,8 +112,7 @@ class CoinAndFactoryTest {
         );
     }
 
-    // Applies the blue coin effect.
-    // Expects temporary wall wrapping.
+    // Uses a 4x4 board so moving up three times crosses the top wall and wraps to y = 3.
     @Test
     @DisplayName("Blue coin enables border passing")
     void blueCoinEnablesBorderPassing() {
@@ -145,8 +132,6 @@ class CoinAndFactoryTest {
         assertEquals(blueCoin.getPoints(), game.getScorePoints());
     }
 
-    // Applies the silver coin effect.
-    // Expects added obstacles and a matching score deduction.
     @Test
     @DisplayName("Silver coin adds obstacles and lowers the target")
     void silverCoinAddsObstaclesAndLowersTarget() {
@@ -161,8 +146,6 @@ class CoinAndFactoryTest {
         assertEquals(initialMaxScore - addedObstacles, maxScoreOf(game));
     }
 
-    // Disables power-up creation.
-    // Expects base red coins only.
     @Test
     @DisplayName("Coin factory creates base coins when power-ups are disabled")
     void factoryCreatesBaseCoinsWhenPowerUpsAreDisabled() {
@@ -175,8 +158,6 @@ class CoinAndFactoryTest {
         }
     }
 
-    // Enables power-up creation.
-    // Expects more than one valid coin type.
     @Test
     @DisplayName("Coin factory creates power-up coins when enabled")
     void factoryCreatesPowerUpCoinsWhenEnabled() {
@@ -184,6 +165,7 @@ class CoinAndFactoryTest {
         CoinFactory factory = new CoinFactory();
         Set<CoinType> observedTypes = EnumSet.noneOf(CoinType.class);
 
+        // Sample enough coins to observe both base and power-up coin types.
         for (int index = 0; index < 240; index++) {
             Coin createdCoin = factory.createCoin(
                     powerUpGame,
@@ -197,8 +179,7 @@ class CoinAndFactoryTest {
         assertTrue(observedTypes.contains(CoinType.RED));
     }
 
-    // Leaves only one non-portal cell free on a compact board.
-    // Expects both Coin and CoinFactory to avoid active portal coordinates.
+    // Leaves only (0, 0) free beside two active portals to confirm both Coin and CoinFactory avoid portals.
     @Test
     @DisplayName("Coins and coin factory avoid active portal cells")
     void coinsAndFactoryAvoidActivePortals() {
@@ -235,8 +216,6 @@ class CoinAndFactoryTest {
         }
     }
 
-    // Triggers a silver coin while portals are active on a small board.
-    // Expects newly spawned obstacles to avoid both portal cells.
     @Test
     @DisplayName("Silver coin obstacles avoid active portal cells")
     void silverCoinObstaclesAvoidActivePortals() {
@@ -262,8 +241,7 @@ class CoinAndFactoryTest {
         assertFalse(generated.contains(portalB));
     }
 
-    // Builds a cell list excluding one point.
-    // Leaves exactly one free board cell.
+    // Builds all board cells except the single excluded cell.
     private static List<Point> allCellsExcept(
             int width,
             int height,
@@ -274,8 +252,7 @@ class CoinAndFactoryTest {
         return cells;
     }
 
-    // Builds every board cell.
-    // Supports full-board tests.
+    // Builds a list containing every cell on the board.
     private static List<Point> allCells(int width, int height) {
         List<Point> cells = new ArrayList<>();
         for (int column = 0; column < width; column++) {
@@ -286,8 +263,7 @@ class CoinAndFactoryTest {
         return cells;
     }
 
-    // Reads the private maximum score.
-    // Verifies target adjustments exactly.
+    // Reads the private maxScore field via reflection to verify win target changes.
     private static int maxScoreOf(Game targetGame) {
         try {
             Field maxScoreField = Game.class.getDeclaredField("maxScore");
@@ -298,8 +274,7 @@ class CoinAndFactoryTest {
         }
     }
 
-    // Supplies a controlled obstacle list.
-    // Keeps placement tests deterministic.
+    // Deterministic Obstacle stub that returns a fixed list of obstacle cells.
     private static final class FixedObstacle extends Obstacle {
         private final List<Point> positions;
 

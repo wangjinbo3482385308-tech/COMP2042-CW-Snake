@@ -21,8 +21,10 @@ import java.util.Map;
 public class SnakeSpriteRenderer {
     private final int boardWidth;
     private final int boardHeight;
+    // Per-cell corner turn code: 0 = no turn, 1..4 = 90-degree rotation multiples.
     private final int[][] turnArray;
 
+    // Cache rotated snapshots by angle (0/90/180/270) to avoid re-rendering each frame.
     private final Map<Integer, Image> headRotationCache;
     private final Map<Integer, Image> bodyRotationCache;
     private final Map<Integer, Image> turnRotationCache;
@@ -58,6 +60,7 @@ public class SnakeSpriteRenderer {
             PortalPair portalPair,
             double cellSize
     ) {
+        // Draw body segments from tail to neck, then draw the head on top.
         List<Point> body = snake.getBody();
         for (int index = 0; index < body.size(); index++) {
             drawBodySegment(gc, snake, portalPair, body, body.get(index), index, cellSize);
@@ -65,7 +68,7 @@ public class SnakeSpriteRenderer {
         drawHead(gc, snake, cellSize);
     }
 
-    // Draws the snake head with a cached rotation.
+    // Draws the snake head using a cached rotated sprite.
     private void drawHead(GraphicsContext gc, Snake snake, double cellSize) {
         Image rotatedImage = getRotatedImage(
                 AssetManager.getSnakeHead(),
@@ -82,7 +85,7 @@ public class SnakeSpriteRenderer {
         );
     }
 
-    // Selects a body sprite and draws one segment, clearing expired turn markers at the tail.
+    // Selects the tail, corner, or straight sprite for one segment and clears expired turn markers at the tail.
     private void drawBodySegment(
             GraphicsContext gc,
             Snake snake,
@@ -135,6 +138,7 @@ public class SnakeSpriteRenderer {
                 cellSize
         );
 
+        // Clear the turn marker once the tail reaches this cell so future passes render straight.
         if (index == 0) {
             setTurn(point, 0);
         }
@@ -203,20 +207,25 @@ public class SnakeSpriteRenderer {
         }
     }
 
-    // Maps a pair of consecutive direction keys to a 90-degree turn sprite index (0..4).
+    // Maps a pair of consecutive direction keys to a 90-degree turn sprite code (0..4).
+    // Opposite travel directions along the same L-shaped corner share the same sprite rotation.
     static int computeTurnCode(KeyCode previousKey, KeyCode currentKey) {
+        // 180 degrees: LEFT -> UP or DOWN -> RIGHT
         if (isTurn(previousKey, currentKey, KeyCode.LEFT, KeyCode.UP)
                 || isTurn(previousKey, currentKey, KeyCode.DOWN, KeyCode.RIGHT)) {
             return 2;
         }
+        // 270 degrees: LEFT -> DOWN or UP -> RIGHT
         if (isTurn(previousKey, currentKey, KeyCode.LEFT, KeyCode.DOWN)
                 || isTurn(previousKey, currentKey, KeyCode.UP, KeyCode.RIGHT)) {
             return 3;
         }
+        // 90 degrees: RIGHT -> UP or DOWN -> LEFT
         if (isTurn(previousKey, currentKey, KeyCode.RIGHT, KeyCode.UP)
                 || isTurn(previousKey, currentKey, KeyCode.DOWN, KeyCode.LEFT)) {
             return 1;
         }
+        // 360 degrees (stored as 4 instead of 0 to distinguish from "no turn"): UP -> LEFT or RIGHT -> DOWN
         if (isTurn(previousKey, currentKey, KeyCode.UP, KeyCode.LEFT)
                 || isTurn(previousKey, currentKey, KeyCode.RIGHT, KeyCode.DOWN)) {
             return 4;
@@ -255,15 +264,18 @@ public class SnakeSpriteRenderer {
     ) {
         Point current = body.get(index);
         Point previous = body.get(index - 1);
+        // Prefer the neighbor behind this segment when they are adjacent.
         if (computeAdjacentDirection(previous, current, boardWidth, boardHeight) >= 0) {
             return current.y == previous.y ? 270 : 0;
         }
 
+        // If separated by a portal jump, check the neighbor ahead (or the head).
         Point next = index + 1 < body.size() ? body.get(index + 1) : head;
         if (computeAdjacentDirection(current, next, boardWidth, boardHeight) >= 0) {
             return current.y == next.y ? 270 : 0;
         }
 
+        // Final fallback: align with the head's current axis.
         return (headDir == 90 || headDir == 270) ? 270 : 0;
     }
 
@@ -299,6 +311,7 @@ public class SnakeSpriteRenderer {
             return adjacentDirection;
         }
 
+        // If the tail and next segment are split across a portal, point toward the nearest portal.
         return computePortalFallbackRotation(
                 tail,
                 headDir,
@@ -334,6 +347,7 @@ public class SnakeSpriteRenderer {
         int lastColumn = boardWidth - 1;
         int lastRow = boardHeight - 1;
 
+        // Check direct 1-cell neighbors as well as wrap-around across opposite board edges.
         if (deltaX == 0 && (deltaY == -1 || deltaY == lastRow)) {
             return 0;
         }
@@ -390,6 +404,7 @@ public class SnakeSpriteRenderer {
             return adjacentDirection;
         }
 
+        // If not directly adjacent to the portal, point along the dominant axis toward it.
         int deltaX = nearest.x - tail.x;
         int deltaY = nearest.y - tail.y;
         if (Math.abs(deltaX) >= Math.abs(deltaY)) {
@@ -412,7 +427,7 @@ public class SnakeSpriteRenderer {
         return distA <= distB ? portalA : portalB;
     }
 
-    // Caches a transparent rotated snapshot for each normalized angle.
+    // Caches a transparent rotated snapshot for each normalized angle (0-359).
     private Image getRotatedImage(
             Image image,
             Map<Integer, Image> cache,
