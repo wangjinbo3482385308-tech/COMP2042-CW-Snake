@@ -20,6 +20,7 @@ public final class AssetManager {
     /** Fill color used to render board obstacles. */
     public static final Color OBSTACLE_COLOR = Color.BLACK;
 
+    // Preload all commonly used sprites once at class load time.
     private static final Image SNAKE_HEAD = loadImage("snakehead.png");
     private static final Image SNAKE_BODY = loadImage("snakebody.png");
     private static final Image SNAKE_TURN = loadImage("snaketurnleft.png");
@@ -34,7 +35,7 @@ public final class AssetManager {
     private AssetManager() {
     }
 
-    // Loads one image and stores it by file name.
+    // Loads one image from the classpath and caches it by file name.
     private static Image loadImage(String fileName) {
         Image cachedImage = IMAGES.get(fileName);
         if (cachedImage != null) {

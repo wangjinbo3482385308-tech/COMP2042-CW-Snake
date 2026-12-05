@@ -16,7 +16,6 @@ public enum SpeedTier {
     private final double scoreMultiplier;
     private final boolean noBorder;
 
-    // Stores the immutable tier settings.
     SpeedTier(
             String displayName,
             double baseSpeed,

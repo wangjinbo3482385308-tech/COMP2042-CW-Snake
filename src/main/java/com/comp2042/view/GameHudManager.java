@@ -37,6 +37,7 @@ public class GameHudManager {
     private final Label scoreLabel;
 
     private VBox layoutRoot;
+    // Track overlay visibility so we only toggle JavaFX nodes when state changes.
     private boolean gameOverVisible;
     private boolean gameWonVisible;
     private boolean pausedVisible;
@@ -60,6 +61,7 @@ public class GameHudManager {
         updateFontSizes(1.0, game.getWidth() * game.getMultiplier());
     }
 
+    // Creates a label with a CSS id, hidden by default for overlay messages.
     private Label createOverlayLabel(String text, String id) {
         Label label = new Label(text);
         label.setId(id);
@@ -67,6 +69,7 @@ public class GameHudManager {
         return label;
     }
 
+    // Attaches the shared CSS stylesheet to all HUD and overlay labels if available.
     private void applyStylesheet() {
         URL cssLocation = GameHudManager.class.getResource(
                 "/resources/views/styling.css"
@@ -90,6 +93,7 @@ public class GameHudManager {
      * @param gridCanvas playable game board canvas
      */
     public void layoutGamePane(StackPane gamePane, Canvas gridCanvas) {
+        // Stack centered status overlays directly over the board canvas.
         StackPane boardContainer = new StackPane(
                 gridCanvas,
                 gameOverLabel,
@@ -101,6 +105,7 @@ public class GameHudManager {
         StackPane.setAlignment(gameWonLabel, Pos.CENTER);
         StackPane.setAlignment(pausedLabel, Pos.CENTER);
 
+        // Place the HUD bar above the board so it never covers playable cells.
         layoutRoot = new VBox(HUD_SPACING, scoreLabel, boardContainer);
         layoutRoot.setAlignment(Pos.CENTER);
         layoutRoot.setFillWidth(false);
@@ -118,6 +123,7 @@ public class GameHudManager {
      * @param boardWidth rendered width of the board canvas in pixels
      */
     public void updateFontSizes(double scale, double boardWidth) {
+        // Scale centered overlay labels and match the HUD bar width to the board.
         String overlayStyle = "-fx-font-size: " + 25 * scale + "px;";
         gameOverLabel.setStyle(overlayStyle);
         gameWonLabel.setStyle(overlayStyle);
@@ -188,7 +194,7 @@ public class GameHudManager {
         scoreLabel.setText(formatScoreText(game.getScorePoints()));
     }
 
-    // Formats the compact two-line HUD displaying score, level, speed tier, shop state, and active powers.
+    // Formats the two-line HUD displaying score, map, speed tier, shop points, power-ups, and portal state.
     private String formatScoreText(int scorePoints) {
         PlayerInventory inventory = game.getInventory();
         String magnetStatus = inventory.isMagnetActive()
@@ -199,6 +205,7 @@ public class GameHudManager {
                 )
                 : PowerUpType.MAGNET.getCost() + "pt";
 
+        // Only show the one-time revive stone option until it has been consumed.
         String reviveOption = "";
         if (!inventory.hasUsedReviveStone()) {
             String reviveStatus = inventory.hasReviveStone()
@@ -207,6 +214,7 @@ public class GameHudManager {
             reviveOption = "  [3]Rev: " + reviveStatus;
         }
 
+        // Show portal indicator when the current level has an active portal pair.
         PortalPair portalPair = game.getPortalPair();
         String portalOption = "";
         if (portalPair.isActive()) {

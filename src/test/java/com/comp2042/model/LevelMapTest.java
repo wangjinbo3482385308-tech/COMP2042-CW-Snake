@@ -14,8 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Verifies preset level layouts, obstacle reset semantics, win target adjustments,
-// and SilverCoin spawning compatibility on obstacle-bearing maps.
+// Verifies preset level layouts, obstacle resets, win targets, and SilverCoin compatibility.
 @DisplayName("LevelMap model and gameplay integration")
 class LevelMapTest {
     private static final int BOARD_WIDTH = 20;
@@ -61,7 +60,7 @@ class LevelMapTest {
                     assertTrue(point.y >= 0 && point.y < height);
                 }
 
-                // Initial head, initial body, and at least 4 cells ahead (LEFT) must be clear.
+                // Keep the spawn head, tail, and 4 cells ahead (left) clear so the snake cannot die immediately.
                 for (int x = centerX - 4; x <= centerX + 1; x++) {
                     assertFalse(
                             uniquePoints.contains(new Point(x, centerY)),
@@ -106,7 +105,7 @@ class LevelMapTest {
             Coin coin = new Coin(BOARD_WIDTH, BOARD_HEIGHT, snake, obstacle);
             assertFalse(obstacle.getObstacles().contains(coin.getPos()));
 
-            // Add dynamic obstacles and also remove one preset obstacle to simulate shield damage.
+            // Add dynamic obstacles and remove one preset obstacle (like a shield hit) before resetting.
             obstacle.newObstacles(snake, coin, 5);
             assertTrue(obstacle.hasDynamicObstacles());
             assertTrue(obstacle.getDynamicObstacleCount() > 0);
@@ -176,7 +175,7 @@ class LevelMapTest {
             }
             assertTrue(sawSilverBeforeDynamic, "Expected SilverCoin to spawn on " + levelMap);
 
-            // Once dynamic obstacles exist, SilverCoin should no longer spawn until reset.
+            // Once dynamic obstacles exist, SilverCoin should stop spawning until reset.
             Coin referenceCoin = new Coin(BOARD_WIDTH, BOARD_HEIGHT, snake, obstacle);
             obstacle.newObstacles(snake, referenceCoin, 3);
             assertTrue(obstacle.hasDynamicObstacles());
@@ -191,6 +190,7 @@ class LevelMapTest {
         }
     }
 
+    // Reads the private Game.maxScore field via reflection.
     private static int maxScoreOf(Game targetGame) {
         try {
             Field field = Game.class.getDeclaredField("maxScore");

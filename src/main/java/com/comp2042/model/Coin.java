@@ -10,6 +10,7 @@ import java.util.Random;
  * Subclasses override {@link #applyEffect(Game, Snake, Obstacle)} or {@link #getPoints()} for special coin effects.
  */
 public class Coin {
+    // Grid position (column, row), or (-1, -1) if the board is full.
     private Point pos;
     private final CoinType type;
 
@@ -85,8 +86,7 @@ public class Coin {
         pos = findAvailablePosition(x, y, snake, obstacle, portalPair);
     }
 
-    // Collects every cell.
-    // Selects only an unoccupied cell.
+    // Collects all free cells first so picking a spawn point never loops endlessly on crowded boards.
     private Point findAvailablePosition(
             int width,
             int height,
@@ -104,20 +104,17 @@ public class Coin {
             }
         }
 
-        // Handle an exhausted board safely.
-        // Return an invalid coin position.
+        // Return a sentinel position when no empty cells remain.
         if (availableCells.isEmpty()) {
             return new Point(-1, -1);
         }
 
-        // Pick one free cell.
-        // Avoid retry starvation.
         Random random = new Random();
         int index = random.nextInt(availableCells.size());
         return availableCells.get(index);
     }
 
-    // Checks every board occupant and active portals before accepting a position.
+    // Checks that the cell is clear of the snake, obstacles, and active portals.
     private boolean isAvailable(
             Point candidate,
             Snake snake,
@@ -130,7 +127,6 @@ public class Coin {
                 && !isPortalCell(candidate, portalPair);
     }
 
-    // Reports whether a cell is occupied by an active portal endpoint.
     private boolean isPortalCell(Point candidate, PortalPair portalPair) {
         if (portalPair == null || !portalPair.isActive()) {
             return false;

@@ -42,6 +42,7 @@ public class EffectOverlayRenderer {
             double cellSize,
             double scale
     ) {
+        // Clamp the 5x5 magnet zone around the head to the board boundaries.
         Point head = snake.getHead();
         int minX = Math.max(0, head.x - PlayerInventory.MAGNET_RADIUS);
         int maxX = Math.min(boardWidth - 1, head.x + PlayerInventory.MAGNET_RADIUS);
@@ -54,6 +55,7 @@ public class EffectOverlayRenderer {
         double height = (maxY - minY + 1) * cellSize;
         double lineWidth = Math.max(1.0, 1.5 * scale);
 
+        // Draw translucent gold fill and an inset border so the stroke stays inside the zone.
         gc.setFill(Color.rgb(255, 215, 0, 0.20));
         gc.fillRect(x, y, width, height);
         gc.setStroke(Color.GOLD);
@@ -89,6 +91,7 @@ public class EffectOverlayRenderer {
         Point portalB = portalPair.getPortalB();
         boolean traversing = portalPair.isTraversing();
 
+        // Draw blue ring for portal A and orange ring for portal B.
         if (isInsideBoard(portalA, boardWidth, boardHeight)) {
             drawPortalRing(
                     gc,
@@ -116,7 +119,7 @@ public class EffectOverlayRenderer {
         }
     }
 
-    // Draws concentric rings inside one portal cell with optional warp glow.
+    // Draws concentric rings inside one portal cell, with a glow while traversing.
     private void drawPortalRing(
             GraphicsContext gc,
             Point cell,
@@ -135,6 +138,7 @@ public class EffectOverlayRenderer {
             gc.fillOval(x, y, cellSize, cellSize);
         }
 
+        // Outer ring
         double outerStroke = Math.max(1.5, (traversing ? 2.8 : 2.0) * scale);
         double outerInset = Math.max(1.0, cellSize * 0.10);
         double outerDiameter = Math.max(1.0, cellSize - outerInset * 2);
@@ -147,6 +151,7 @@ public class EffectOverlayRenderer {
                 outerDiameter
         );
 
+        // Inner concentric ring
         double innerStroke = Math.max(1.2, (traversing ? 2.2 : 1.5) * scale);
         double innerInset = Math.max(2.5, cellSize * 0.27);
         double innerDiameter = Math.max(1.0, cellSize - innerInset * 2);
@@ -208,6 +213,7 @@ public class EffectOverlayRenderer {
             return;
         }
 
+        // Size and position the countdown banner in the top-right corner.
         double bannerWidth = Math.min(canvasWidth - cellSize * 2, 9 * cellSize);
         double bannerHeight = Math.max(cellSize, 18 * scale);
         double x = canvasWidth - bannerWidth - cellSize * 0.35;
@@ -218,6 +224,7 @@ public class EffectOverlayRenderer {
                 inventory.getMagnetTimeRemaining()
         );
 
+        // Draw rounded banner background, border, and bold label text.
         gc.setFill(Color.rgb(255, 215, 0, 0.94));
         gc.fillRoundRect(
                 x,

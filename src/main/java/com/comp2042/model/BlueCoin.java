@@ -46,6 +46,7 @@ public class BlueCoin extends Coin {
     @Override
     public void applyEffect(Game game, Snake snake, Obstacle obstacle) {
         super.applyEffect(game, snake, obstacle);
+        // Allow wrapping across board edges until the next coin or game reset.
         snake.ignoreBorders(true);
     }
 }

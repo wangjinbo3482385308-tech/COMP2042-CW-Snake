@@ -39,14 +39,15 @@ public class GameController {
     private final ViewManager viewManager;
     private final CoinFactory coinFactory;
     private final Timeline animation;
-    // Track held shortcut keys.
-    // Ignore operating-system key repeats.
+    // Tracks held shortcut keys to ignore OS key repeats.
     private final Set<KeyCode> pressedKeys;
 
     private Snake snek;
     private Coin coin;
     private KeyCode key;
+    // Previous heading used for corner drawing and shield rollbacks.
     private KeyCode lastKey;
+    // Allows only one turn per tick to prevent 180-degree self-collision.
     private boolean keyPressed;
 
     /**
@@ -79,15 +80,14 @@ public class GameController {
         coinFactory = new CoinFactory();
         key = KeyCode.LEFT;
         lastKey = KeyCode.LEFT;
-        // Initialise held-key state.
-        // Start with every shortcut available.
         pressedKeys = new HashSet<>();
+        // Set up the fixed-rate game loop driven by the current speed.
         animation = buildAnimation();
         animation.setCycleCount(Animation.INDEFINITE);
         animation.setRate(game.getCurrentSpeed());
     }
 
-    // Creates the fixed-rate gameplay loop.
+    // Creates the fixed-rate gameplay loop (rate scales ticks per second).
     private Timeline buildAnimation() {
         return new Timeline(new KeyFrame(
                 Duration.seconds(1),
@@ -102,8 +102,7 @@ public class GameController {
             return;
         }
 
-        // Advance active powers using real gameplay time.
-        // A stopped timeline freezes this countdown.
+        // Advance active power timers using real gameplay time (paused when timeline stops).
         double deltaSeconds = 1.0 / Math.max(
                 0.1,
                 animation.getRate()
@@ -114,15 +113,13 @@ public class GameController {
         boolean turnedThisTick = keyPressed;
         boolean moved = moveSnake();
 
-        // Short-circuit the tick after death or revival.
-        // Keep the timeline running when a revive stone triggers.
+        // Stop the tick early if the snake died or revived (revival keeps the loop running).
         DeathOutcome moveDeath = handleSnakeDeath();
         if (moveDeath != DeathOutcome.ALIVE) {
             return;
         }
 
-        // Handle a shield-blocked self-collision rollback.
-        // Preserve direction, turns, body length, and portal progress.
+        // Handle shield-blocked collision rollback without polluting turn markers.
         if (!moved && !snek.getDead()) {
             if (turnedThisTick) {
                 key = lastKey;
@@ -134,13 +131,11 @@ public class GameController {
         }
 
         // Record the corner turn only after movement succeeds.
-        // Prevent blocked directions from polluting the turn grid.
         if (moved && turnedThisTick) {
             gameView.turnDir(previousHead, lastKey, key);
         }
 
-        // Collect by direct contact or active magnet range.
-        // Record whether the snake grew on this tick.
+        // Check coin pickup (direct contact or magnet range) and update score/win state.
         boolean snakeGrew = snek.collectCoin(coin, game.getInventory());
         if (snakeGrew) {
             powerCoin();
@@ -155,8 +150,7 @@ public class GameController {
             coin = coinFactory.createCoin(game, snek, obstacle);
         }
 
-        // Process portal entry and tail traversal.
-        // Refresh the HUD immediately on a completion bonus.
+        // Process portal entry and tail exit; check for fatal collisions at the exit.
         if (!snek.getDead() && !game.gameWon()) {
             boolean portalCompleted = game.getPortalPair().onSnakeMoved(
                     game,
@@ -174,7 +168,6 @@ public class GameController {
         }
 
         // Advance the portal spawn cooldown during active play.
-        // Spawn a new pair once score and timer allow.
         if (!snek.getDead() && !game.gameWon()) {
             game.getPortalPair().updateSpawnTimer(
                     game.getScorePoints(),
@@ -191,35 +184,28 @@ public class GameController {
         renderFrame();
     }
 
-    // Resolves snake death with optional revive stone use.
-    // Resets portals on revival to avoid stuck traversal.
-    // Returns whether the snake stayed alive, revived, or ended the run.
+    // Resolves snake death, spending a revive stone if available.
     private DeathOutcome handleSnakeDeath() {
         if (!snek.getDead()) {
             return DeathOutcome.ALIVE;
         }
 
-        // Spend a held revive stone before ending the run.
-        // Restore the snake at the safe board center.
+        // Spend a revive stone to restore the snake near the board center.
         if (game.getInventory().consumeReviveStone()) {
             snek.reviveAtCenter(
                     game.getWidth(),
                     game.getHeight(),
                     obstacle
             );
-            // Clear active portal state after revival and keep the spawn cooldown.
-            // Prevent a mid-warp death from locking portals or spawning immediately.
+            // Reset active portals with cooldown so mid-warp revival does not lock traversal.
             game.getPortalPair().resetWithCooldown();
             if (!game.gameWon() && isCoinOverlappingSnake()) {
                 coin = coinFactory.createCoin(game, snek, obstacle);
             }
-            // Resume with the default leftward direction.
-            // Clear the held direction state as well.
+            // Reset heading and clear old turn markers from the previous body.
             key = KeyCode.LEFT;
             lastKey = KeyCode.LEFT;
             keyPressed = false;
-            // Remove turn markers from the previous body.
-            // Keep the revived snake visually clean.
             gameView.resetTurns();
             gameView.updateScoreLabel();
             renderFrame();
@@ -232,7 +218,7 @@ public class GameController {
         return DeathOutcome.GAME_OVER;
     }
 
-    // Reports whether the active coin overlaps the snake head or any body segment.
+    // Checks whether the active coin overlaps the snake head or body.
     private boolean isCoinOverlappingSnake() {
         if (coin == null) {
             return false;
@@ -242,9 +228,7 @@ public class GameController {
                 || snek.getBody().contains(coinPos);
     }
 
-    // Maps the current key to a model movement command.
-    // Shield protection participates in every movement.
-    // Reports whether the snake advanced by one cell.
+    // Maps the current key to a model movement command with shield protection.
     private boolean moveSnake() {
         if (key == KeyCode.LEFT) {
             return snek.move('L', game.getInventory());
@@ -258,8 +242,7 @@ public class GameController {
         return false;
     }
 
-    // Resets temporary powers before applying the new coin.
-    // Magnet collection uses the same power pipeline.
+    // Resets temporary powers before applying the collected coin's effect.
     private void powerCoin() {
         game.resetCurrentSpeed();
         snek.ignoreBorders(false);
@@ -267,7 +250,7 @@ public class GameController {
         animation.setRate(game.getCurrentSpeed());
     }
 
-    // Redraws all board and overlay state.
+    // Redraws the board, overlays, and HUD.
     private void renderFrame() {
         gameView.drawGrid(coin, snek, obstacle);
         gameView.gameWon();
@@ -293,8 +276,7 @@ public class GameController {
     public void handle(KeyEvent event) {
         KeyCode eventCode = event.getCode();
 
-        // Detect stateful and shop shortcuts.
-        // Ignore their automatic repeats.
+        // Ignore OS key repeats for stateful and shop shortcuts.
         boolean shortcutKey = eventCode == KeyCode.P
                 || eventCode == KeyCode.TAB
                 || eventCode == KeyCode.ESCAPE
@@ -311,14 +293,11 @@ public class GameController {
             togglePause();
         } else if (eventCode == KeyCode.TAB) {
             reset();
-        // Accept every plus key variant.
-        // Cover main and keypad input.
+        // Support main and keypad plus/minus keys for fullscreen toggle.
         } else if (eventCode == KeyCode.PLUS
                 || eventCode == KeyCode.EQUALS
                 || eventCode == KeyCode.ADD) {
             setFullscreen(true);
-        // Accept every minus key variant.
-        // Cover main and keypad input.
         } else if (eventCode == KeyCode.MINUS
                 || eventCode == KeyCode.SUBTRACT) {
             setFullscreen(false);
@@ -327,8 +306,7 @@ public class GameController {
         }
     }
 
-    // Reports whether a key buys a shop item.
-    // Supports main and keypad number rows.
+    // Checks for shop shortcut keys (1-3 on main row or numpad).
     private boolean isShopShortcut(KeyCode eventCode) {
         return eventCode == KeyCode.DIGIT1
                 || eventCode == KeyCode.NUMPAD1
@@ -338,8 +316,7 @@ public class GameController {
                 || eventCode == KeyCode.NUMPAD3;
     }
 
-    // Buys the item selected by a number key.
-    // Allow purchases only while actively running.
+    // Buys the selected shop item while the game is actively running.
     private void handleShopPurchase(KeyCode eventCode) {
         if (game.getState() != GameState.RUNNING
                 || snek.getDead()
@@ -347,6 +324,7 @@ public class GameController {
             return;
         }
 
+        // 1 = shield, 2 = magnet, 3 = revive stone.
         boolean purchased;
         if (eventCode == KeyCode.DIGIT1 || eventCode == KeyCode.NUMPAD1) {
             purchased = game.getInventory().buyShield();
@@ -357,8 +335,7 @@ public class GameController {
             purchased = game.getInventory().buyReviveStone();
         }
 
-        // Refresh the board immediately after a purchase.
-        // Update the HUD with the new stock and points.
+        // Refresh the board and HUD immediately after a purchase.
         if (purchased) {
             gameView.drawGrid(coin, snek, obstacle);
             gameView.updateScoreLabel();
@@ -383,14 +360,13 @@ public class GameController {
         keyPressed = false;
     }
 
-    // Accepts valid directions while a game can run.
+    // Accepts valid direction input while the game can run.
     private void handleDirection(KeyCode eventCode) {
         if (!canRun() || !valKey(eventCode) || keyPressed) {
             return;
         }
 
-        // Start a READY session when the initial heading key is pressed.
-        // Keep keyPressed false so no corner turn marker is recorded.
+        // Start a READY session on the initial heading without recording a corner turn.
         if (eventCode.equals(key)) {
             if (game.getState() == GameState.READY) {
                 game.setState(GameState.RUNNING);
@@ -427,7 +403,7 @@ public class GameController {
                 || game.getState() == GameState.RUNNING);
     }
 
-    // Rejects direct reversals on the same axis.
+    // Rejects direct 180-degree reversals on the same axis.
     private boolean valKey(KeyCode nextKey) {
         return switch (nextKey) {
             case LEFT -> key != KeyCode.RIGHT;
@@ -438,7 +414,7 @@ public class GameController {
         };
     }
 
-    // Enters or leaves fullscreen without changing the run.
+    // Enters or leaves fullscreen without interrupting the run.
     private void setFullscreen(boolean fullScreen) {
         gameView.scaleToFullscreen(
                 fullScreen,
@@ -449,7 +425,7 @@ public class GameController {
         );
     }
 
-    // Returns to the menu or leaves fullscreen first.
+    // Leaves fullscreen first; otherwise stops the game and returns to the menu.
     private void leaveGame() {
         if (stage.isFullScreen()) {
             setFullscreen(false);
@@ -461,7 +437,7 @@ public class GameController {
         viewManager.getGameStage().close();
     }
 
-    // Starts a clean run in the same stage.
+    // Starts a clean run in the same window.
     private void reset() {
         animation.jumpTo(Duration.ZERO);
         animation.stop();

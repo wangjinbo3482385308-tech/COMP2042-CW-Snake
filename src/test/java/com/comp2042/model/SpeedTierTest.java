@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Checks speed tiers and their scoring effects.
+// Verifies speed tier settings, score multipliers, difficulty code mapping, and tier updates.
 @DisplayName("Speed tier model")
 class SpeedTierTest {
 
@@ -108,8 +108,6 @@ class SpeedTierTest {
         assertFalse(game.isNoBorder());
     }
 
-    // Builds a normal-tier snake from default game settings.
-    // Expects a wall collision to kill it before any BlueCoin.
     @Test
     @DisplayName("Normal speed keeps walls closed until a blue coin")
     void normalTierKeepsWallsClosedUntilBlueCoin() {

@@ -49,11 +49,13 @@ public class SilverCoin extends Coin {
     public void applyEffect(Game game, Snake snake, Obstacle obstacle) {
         super.applyEffect(game, snake, obstacle);
 
+        // Spawn at least 3 new obstacles, scaled by board size.
         int maxRange = Math.max(1, game.getWidth() * game.getHeight() / 20);
         int amount = new Random().nextInt(maxRange) + 3;
         int previousCount = obstacle.getObstacles().size();
 
         obstacle.newObstacles(snake, this, amount, game.getPortalPair());
+        // Lower the win target by only the obstacles that actually fit on the board.
         int addedCount = obstacle.getObstacles().size() - previousCount;
         game.decMaxScore(addedCount);
     }

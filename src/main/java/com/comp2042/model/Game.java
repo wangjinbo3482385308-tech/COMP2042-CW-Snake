@@ -7,20 +7,27 @@ package com.comp2042.model;
 public class Game {
     private final int width;
     private final int height;
+    // Base pixel size per grid cell (smaller on boards taller than 50 rows).
     private final double multiplier;
     private final boolean powerUp;
     private final PlayerInventory inventory = new PlayerInventory();
     private final PortalPair portalPair = new PortalPair();
 
+    // Base speed in cells per second for the active tier or legacy difficulty.
     private double speed;
     private boolean noBorder;
+    // Count of coins collected (compared against maxScore to detect a board clear).
     private int score;
+    // Coins required to win; shrinks as obstacles reduce playable cells.
     private int maxScore;
+    // Total score points earned in this run (includes tier multipliers and bonuses).
     private int scorePoints;
     private GameState state;
+    // Active movement speed; equals base speed unless boosted by a rainbow coin.
     private double currentSpeed;
     private SpeedTier speedTier = SpeedTier.NORMAL;
     private LevelMap levelMap = LevelMap.CLASSIC;
+    // Enabled for explicit SpeedTier constructors; disabled for legacy difficulty constructors.
     private boolean scoreMultiplierEnabled;
 
     /**
@@ -58,6 +65,7 @@ public class Game {
         this.height = height;
         this.powerUp = powerUp;
         this.levelMap = levelMap == null ? LevelMap.CLASSIC : levelMap;
+        // Shrink cell size on very tall boards so the grid still fits on screen.
         multiplier = height > 50 ? 10 : 20;
         maxScore = calculateInitialMaxScore();
         state = GameState.READY;
@@ -89,8 +97,7 @@ public class Game {
         this(width, height, powerUp, difficulty);
     }
 
-    // Applies movement and border settings for a tier.
-    // The current rate starts from the base rate.
+    // Applies movement, wall rules, and score multipliers for an explicit speed tier.
     private void applyTier(SpeedTier tier) {
         speedTier = tier == null ? SpeedTier.NORMAL : tier;
         speed = speedTier.getBaseSpeed();
@@ -99,8 +106,7 @@ public class Game {
         scoreMultiplierEnabled = true;
     }
 
-    // Preserves speed settings used by the legacy API.
-    // Border passing remains a BlueCoin-only effect.
+    // Preserves legacy difficulty speeds and disables tier score multipliers.
     private void applyLegacyDifficulty(char difficulty) {
         char normalizedDifficulty = Character.toUpperCase(difficulty);
         if (normalizedDifficulty == 'E') {
@@ -157,7 +163,7 @@ public class Game {
         inventory.reset();
     }
 
-    // Computes the win target after accounting for the initial snake and preset level obstacles.
+    // Subtracts the initial 2-cell snake and preset obstacles from total board cells.
     private int calculateInitialMaxScore() {
         int presetObstacles = levelMap.buildObstacles(width, height).size();
         return Math.max(0, width * height - 2 - presetObstacles);
@@ -188,8 +194,7 @@ public class Game {
         }
     }
 
-    // Preserves legacy coin scoring.
-    // Explicit tiers still apply their multipliers.
+    // Applies tier multipliers for SpeedTier runs, or awards raw points for legacy runs.
     void addCoinPoints(int points) {
         if (scoreMultiplierEnabled) {
             addPoints(points);
@@ -332,6 +337,7 @@ public class Game {
      */
     public void setLevelMap(LevelMap levelMap) {
         this.levelMap = levelMap == null ? LevelMap.CLASSIC : levelMap;
+        // Only recalculate the win target before any coin has been collected.
         if (state == GameState.READY && score == 0) {
             maxScore = calculateInitialMaxScore();
         }

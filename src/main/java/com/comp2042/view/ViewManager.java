@@ -60,6 +60,7 @@ public class ViewManager {
             throw new IllegalStateException("Failed to load MainMenu.fxml");
         }
 
+        // Configure and show the fixed-size main menu window.
         primaryStage.setScene(new Scene(root));
         primaryStage.setResizable(false);
         primaryStage.getIcons().add(AssetManager.getSnakeLogo());
@@ -75,6 +76,7 @@ public class ViewManager {
         gameStage.setTitle("Snake Game");
         gameStage.getIcons().add(AssetManager.getSnakeLogo());
         gameStage.setResizable(false);
+        // Disable JavaFX's default Escape fullscreen exit so the game controller handles it.
         gameStage.setFullScreenExitKeyCombination(
                 KeyCombination.NO_MATCH
         );

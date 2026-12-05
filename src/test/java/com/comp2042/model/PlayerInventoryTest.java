@@ -13,8 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// Checks shop purchases and power-up integrations.
-// Exercises model behavior without the UI.
+// Verifies shop currency, purchase limits, and shield, magnet, and revive stone behavior.
 @DisplayName("Player inventory model")
 class PlayerInventoryTest {
     private static final int WIDTH = 20;
@@ -25,8 +24,6 @@ class PlayerInventoryTest {
     private Obstacle obstacle;
     private Snake snake;
 
-    // Creates fresh model objects for each test.
-    // Uses the legacy scoring branch by default.
     @BeforeEach
     void setUp() {
         game = new Game(WIDTH, HEIGHT, false, 'N');
@@ -35,8 +32,6 @@ class PlayerInventoryTest {
         snake = new Snake(WIDTH, HEIGHT, false, obstacle);
     }
 
-    // Applies a normal coin collection.
-    // Keeps shop spending separate from game scores.
     @Test
     @DisplayName("Coin earnings fund the shop without score deductions")
     void coinEarningsFundShopWithoutChangingScores() {
@@ -60,8 +55,6 @@ class PlayerInventoryTest {
         assertEquals(80, inventory.getShopPoints());
     }
 
-    // Applies the earned tier multiplier.
-    // Credits the same final gain to the shop.
     @Test
     @DisplayName("Tier bonuses add matching shop points")
     void tierBonusesAddMatchingShopPoints() {
@@ -78,8 +71,6 @@ class PlayerInventoryTest {
         assertEquals(15, tieredGame.getInventory().getShopPoints());
     }
 
-    // Buys shields up to the purchase cap.
-    // Rejects every later shield purchase.
     @Test
     @DisplayName("Shield purchases stop at the per-run limit")
     void shieldPurchasesStopAtLimit() {
@@ -95,8 +86,6 @@ class PlayerInventoryTest {
         assertEquals(15, inventory.getShopPoints());
     }
 
-    // Protects a snake at a closed wall edge.
-    // Places the head on the opposite edge.
     @Test
     @DisplayName("A shield prevents wall death and wraps the head")
     void shieldPreventsWallDeath() {
@@ -110,8 +99,6 @@ class PlayerInventoryTest {
         assertEquals(0, inventory.getShieldCharges());
     }
 
-    // Places an obstacle directly ahead.
-    // Checks protected and unprotected movement.
     @Test
     @DisplayName("A shield destroys an obstacle that would cause death")
     void shieldDestroysObstacle() {
@@ -127,6 +114,7 @@ class PlayerInventoryTest {
         assertFalse(obstacle.getObstacles().contains(obstacleCell));
         assertEquals(0, inventory.getShieldCharges());
 
+        // Compare against an unprotected snake hitting the same obstacle.
         Obstacle unprotectedBoard = new Obstacle(WIDTH, HEIGHT);
         setObstacles(unprotectedBoard, List.of(obstacleCell));
         Snake unprotectedSnake = new Snake(
@@ -142,8 +130,6 @@ class PlayerInventoryTest {
         assertEquals(new Point(WIDTH / 2, HEIGHT / 2), unprotectedSnake.getHead());
     }
 
-    // Moves a shielded snake directly into its own body.
-    // Verifies full state rollback and single shield consumption.
     @Test
     @DisplayName("A shield blocks self-collision and rolls back movement")
     void shieldBlocksSelfCollisionAndRollsBackState() {
@@ -166,8 +152,7 @@ class PlayerInventoryTest {
         assertEquals(0, inventory.getShieldCharges());
     }
 
-    // Hits a closed wall whose wrapped landing cell is occupied by a non-tail body segment.
-    // Verifies only one shield is spent and movement rolls back safely in place.
+    // Coils a snake on a 4x4 board so wrapping left from (0, 0) lands on its own body at (3, 0).
     @Test
     @DisplayName("Shielded wall wrap into body spends one shield and rolls back")
     void shieldedWallWrapIntoBodySpendsOnlyOneShieldAndRollsBack() {
@@ -203,6 +188,7 @@ class PlayerInventoryTest {
         assertTrue(previousBody.subList(1, previousBody.size())
                 .contains(new Point(3, 0)));
 
+        // Buy two shields to confirm a single wall-wrap rollback consumes only one charge.
         inventory.addShopPoints(PowerUpType.SHIELD.getCost() * 2);
         assertTrue(inventory.buyShield());
         assertTrue(inventory.buyShield());
@@ -227,8 +213,6 @@ class PlayerInventoryTest {
         assertEquals(previousBody, borderedSnake.getBody());
     }
 
-    // Checks the five-by-five magnet boundary.
-    // Runs the countdown to complete expiry.
     @Test
     @DisplayName("Magnet range and duration follow the shop contract")
     void magnetRangeAndDurationFollowContract() {
@@ -251,8 +235,6 @@ class PlayerInventoryTest {
         assertFalse(inventory.isWithinMagnetRange(head, new Point(11, 10)));
     }
 
-    // Supplies full-board sentinel and negative coordinates near the origin.
-    // Expects magnet range checks to reject every invalid coin coordinate.
     @Test
     @DisplayName("Magnet ignores negative sentinel coin coordinates")
     void magnetIgnoresInvalidSentinelCoinPosition() {
@@ -281,8 +263,6 @@ class PlayerInventoryTest {
         ));
     }
 
-    // Buys the single revive stone.
-    // Blocks reuse after its first consumption.
     @Test
     @DisplayName("Revive stone uses one purchase and one consumption")
     void reviveStoneUsesSinglePurchaseAndConsumption() {
@@ -302,8 +282,6 @@ class PlayerInventoryTest {
         assertEquals(150, inventory.getShopPoints());
     }
 
-    // Creates a long dead snake.
-    // Surrounds the center with obstacles.
     @Test
     @DisplayName("Revival centers and shortens the snake safely")
     void revivalCentersAndShortensSnakeSafely() {
@@ -312,6 +290,7 @@ class PlayerInventoryTest {
         assertTrue(snake.getDead());
         assertEquals(8, snake.getBody().size());
 
+        // Place obstacles inside the center zone, under the respawn body, and one cell outside at (8, 10).
         List<Point> obstacles = List.of(
                 new Point(10, 10),
                 new Point(9, 9),
@@ -342,8 +321,6 @@ class PlayerInventoryTest {
         assertEquals(List.of(new Point(8, 10)), obstacle.getObstacles());
     }
 
-    // Revives short snakes with one or two body segments.
-    // Expects at least one segment and a clear three-by-three center.
     @Test
     @DisplayName("Revival keeps at least one body segment for short snakes")
     void revivalPreservesMinimumBodyAndClearsCenterAreaForShortSnakes() {
@@ -351,8 +328,7 @@ class PlayerInventoryTest {
         assertShortSnakeRevival(1);
     }
 
-    // Runs one short-snake revival check after the requested growth.
-    // Verifies center respawn, minimum body size, and three-by-three clearing.
+    // Verifies center respawn, minimum body length, and 3x3 obstacle clearing for short snakes.
     private void assertShortSnakeRevival(int growthSteps) {
         Obstacle boardObstacle = new Obstacle(WIDTH, HEIGHT);
         Snake shortSnake = new Snake(WIDTH, HEIGHT, false, boardObstacle);
@@ -383,6 +359,7 @@ class PlayerInventoryTest {
         assertTrue(shortSnake.getDead());
         assertEquals(growthSteps + 1, shortSnake.getBody().size());
 
+        // Fill the entire 3x3 center area plus two control obstacles outside it.
         Point center = new Point(WIDTH / 2, HEIGHT / 2);
         List<Point> outsideObstacles = List.of(
                 new Point(center.x - 2, center.y),
@@ -413,8 +390,6 @@ class PlayerInventoryTest {
         assertEquals(outsideObstacles, boardObstacle.getObstacles());
     }
 
-    // Resets every inventory value.
-    // Expects a clean run state.
     @Test
     @DisplayName("Reset clears currency and owned power-ups")
     void resetClearsInventory() {
@@ -433,8 +408,7 @@ class PlayerInventoryTest {
         assertFalse(inventory.hasUsedReviveStone());
     }
 
-    // Grows the snake along a straight line.
-    // Uses fixed coin cells without obstacles.
+    // Grows the snake to the right by feeding it fixed coins one cell ahead.
     private void growSnake(Snake target, int foodCount) {
         for (int index = 0; index < foodCount; index++) {
             Point nextHead = new Point(
@@ -453,8 +427,6 @@ class PlayerInventoryTest {
         }
     }
 
-    // Repeats movement with one inventory.
-    // Keeps test setup concise.
     private static void moveRepeatedly(
             Snake target,
             char direction,
@@ -466,8 +438,7 @@ class PlayerInventoryTest {
         }
     }
 
-    // Replaces the obstacle board contents.
-    // Keeps collision tests deterministic.
+    // Replaces the private obstacles list via reflection for deterministic collision tests.
     @SuppressWarnings("unchecked")
     private static void setObstacles(
             Obstacle target,
@@ -486,8 +457,7 @@ class PlayerInventoryTest {
         }
     }
 
-    // Reads the private game score.
-    // Verifies purchases never change it.
+    // Reads the private Game.score field via reflection.
     private static int scoreOf(Game target) {
         try {
             Field field = Game.class.getDeclaredField("score");
@@ -498,8 +468,7 @@ class PlayerInventoryTest {
         }
     }
 
-    // Supplies a controlled coin position.
-    // Avoids random growth paths.
+    // Deterministic Coin stub that always reports a fixed position.
     private static final class FixedCoin extends Coin {
         private final Point position;
 

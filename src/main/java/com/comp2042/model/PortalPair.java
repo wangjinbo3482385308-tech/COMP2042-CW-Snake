@@ -26,8 +26,10 @@ public class PortalPair {
     private Point portalA;
     private Point portalB;
     private boolean active;
+    // True after the head warps while the body segments are still exiting the portal.
     private boolean traversing;
     private int remainingSegments;
+    // Starts at 0 so the first pair can spawn as soon as the score threshold is met.
     private double cooldownSeconds = 0.0;
 
     /**
@@ -85,6 +87,7 @@ public class PortalPair {
                 coin,
                 obstacleSet
         );
+        // Need at least two open cells to place a paired entry and exit.
         if (freeCells.size() < 2) {
             return false;
         }
@@ -137,6 +140,7 @@ public class PortalPair {
             return false;
         }
 
+        // Wait for all body segments to finish exiting before closing the portal pair.
         if (traversing) {
             if (!snakeGrew) {
                 remainingSegments--;
@@ -149,6 +153,7 @@ public class PortalPair {
             return false;
         }
 
+        // Check whether the snake head stepped onto either portal endpoint.
         Point destination;
         Point head = snake.getHead();
         if (head.equals(portalA)) {
@@ -164,10 +169,12 @@ public class PortalPair {
                 obstacle,
                 game.getInventory()
         );
+        // Do not start traversal if the snake died or a shield rolled the head back.
         if (snake.getDead() || !destination.equals(snake.getHead())) {
             return false;
         }
 
+        // A single-cell snake with no body completes traversal immediately.
         if (snake.getBody().isEmpty()) {
             completeTraversal(game);
             return true;
@@ -253,8 +260,7 @@ public class PortalPair {
         return cooldownSeconds;
     }
 
-    // Collects every unoccupied board cell.
-    // Checks all moving and static occupants.
+    // Scans the board for cells clear of the snake, coin, and obstacles.
     private List<Point> collectFreeCells(
             int width,
             int height,
@@ -282,14 +288,15 @@ public class PortalPair {
         return freeCells;
     }
 
-    // Selects random portal cells, preferring open interior cells clear of walls
-    // and corners before falling back to less open or closer cells on crowded boards.
+    // Chooses portal locations in priority order: open interior cells separated by MIN_PORTAL_DISTANCE first,
+    // relaxing exit count and separation requirements as the board gets crowded.
     private void selectPortalCells(
             List<Point> freeCells,
             int width,
             int height,
             Set<Point> obstacleSet
     ) {
+        // Priority 1: cells with all 4 exits open and sufficient separation.
         List<Point> fourExitCells = filterByMinOpenNeighbors(
                 freeCells,
                 width,
@@ -301,6 +308,7 @@ public class PortalPair {
             return;
         }
 
+        // Priority 2: cells with at least 3 exits open and sufficient separation.
         List<Point> threeExitCells = filterByMinOpenNeighbors(
                 freeCells,
                 width,
@@ -312,10 +320,12 @@ public class PortalPair {
             return;
         }
 
+        // Priority 3: any free cells with sufficient separation.
         if (trySelectDistantPair(freeCells)) {
             return;
         }
 
+        // Fallback: relax separation while still preferring more open cells.
         if (fourExitCells.size() >= 2) {
             selectAnyPair(fourExitCells);
             return;
@@ -327,7 +337,6 @@ public class PortalPair {
         selectAnyPair(freeCells);
     }
 
-    // Filters free cells to those with at least minOpenNeighbors unobstructed orthogonal exits.
     private List<Point> filterByMinOpenNeighbors(
             List<Point> cells,
             int width,
@@ -345,7 +354,7 @@ public class PortalPair {
         return filtered;
     }
 
-    // Counts unobstructed orthogonal neighbors inside the board.
+    // Counts how many of the 4 orthogonal neighbors are in bounds and free of obstacles.
     private int countOpenNeighbors(
             Point cell,
             int width,
@@ -366,7 +375,7 @@ public class PortalPair {
         return open;
     }
 
-    // Picks a random pair meeting the preferred Manhattan separation when available.
+    // Randomly picks a pair of candidates separated by at least MIN_PORTAL_DISTANCE.
     private boolean trySelectDistantPair(List<Point> candidates) {
         if (candidates.size() < 2) {
             return false;
@@ -399,7 +408,7 @@ public class PortalPair {
         return true;
     }
 
-    // Picks any two distinct cells from a non-trivial candidate list.
+    // Picks two distinct random cells without retrying on index collision.
     private void selectAnyPair(List<Point> candidates) {
         int firstIndex = random.nextInt(candidates.size());
         int secondIndex = random.nextInt(candidates.size() - 1);
@@ -412,22 +421,17 @@ public class PortalPair {
         );
     }
 
-    // Stores copied portal coordinates.
-    // Prevents caller-side mutations.
     private void setPortals(Point a, Point b) {
         portalA = new Point(a);
         portalB = new Point(b);
     }
 
-    // Measures grid separation.
-    // Uses Manhattan distance.
     private int manhattanDistance(Point first, Point second) {
         return Math.abs(first.x - second.x)
                 + Math.abs(first.y - second.y);
     }
 
-    // Clears the pair after the tail completes traversal.
-    // Starts the next spawn cooldown.
+    // Deactivates the portal pair, starts the spawn cooldown, and awards the flat bonus.
     private void completeTraversal(Game game) {
         active = false;
         traversing = false;

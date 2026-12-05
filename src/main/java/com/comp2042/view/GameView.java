@@ -27,6 +27,7 @@ public class GameView {
     private final GraphicsContext gc;
     private final double initialWidth;
     private final double initialHeight;
+    // Specialized collaborators for snake sprites, vector effects, and HUD overlays.
     private final SnakeSpriteRenderer snakeRenderer;
     private final EffectOverlayRenderer effectRenderer;
     private final GameHudManager hudManager;
@@ -90,15 +91,17 @@ public class GameView {
         drawGrid(coin, snake, obstacle);
     }
 
-    // Calculates a uniform scale that fits both the HUD strip and board inside the active screen.
+    // Calculates a uniform scale that fits both the HUD bar and board inside the active screen.
     private void updateScale(boolean fullScreen, Stage stage) {
         if (fullScreen && !fullsize) {
+            // Find the monitor hosting this stage, falling back to the primary screen.
             List<Screen> screens = Screen.getScreensForRectangle(
                     stage.getX(), stage.getY(), stage.getWidth(), stage.getHeight()
             );
             Screen screen = screens.isEmpty() ? Screen.getPrimary() : screens.get(0);
             Rectangle2D bounds = screen.getVisualBounds();
 
+            // Reserve outer pane padding and top HUD height so nothing clips in fullscreen.
             double padding = GameHudManager.PANE_PADDING * 2;
             double availableWidth = Math.max(1.0, bounds.getWidth() - padding);
             double availableHeight = Math.max(1.0, bounds.getHeight() - padding);
@@ -116,6 +119,7 @@ public class GameView {
             return;
         }
 
+        // Restore 1x windowed dimensions when exiting fullscreen.
         if (!fullScreen) {
             fullScale = 1;
             gridCanvas.setWidth(initialWidth);
@@ -145,9 +149,11 @@ public class GameView {
         double scale = currentScale();
         double cellSize = currentCellSize();
 
+        // 1. Clear the board with the background color.
         gc.setFill(AssetManager.BACKGROUND_COLOR);
         gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
 
+        // 2. Draw floor overlays (magnet zone and portals) beneath the coin and snake.
         if (game.getInventory().isMagnetActive()) {
             effectRenderer.drawMagnetRange(
                     gc, snake, game.getWidth(), game.getHeight(), cellSize, scale
@@ -158,22 +164,27 @@ public class GameView {
                     gc, game.getPortalPair(), game.getWidth(), game.getHeight(), cellSize, scale
             );
         }
+
+        // 3. Draw the active coin while the game is still in progress.
         if (!game.gameWon()) {
             drawCoin(coin, cellSize, scale);
         }
 
+        // 4. Draw the snake and active shield halo around the head.
         snakeRenderer.drawSnake(gc, snake, game.getPortalPair(), cellSize);
 
         if (game.getInventory().getShieldCharges() > 0) {
             effectRenderer.drawShieldHalo(gc, snake, cellSize, scale);
         }
 
+        // 5. Draw board obstacles and the top-right magnet countdown banner.
         drawObstacles(obstacle, cellSize);
         effectRenderer.drawMagnetTimer(
                 gc, game.getInventory(), gridCanvas.getWidth(), cellSize, scale
         );
     }
 
+    // Draws the coin sprite slightly inset from the cell edges.
     private void drawCoin(Coin coin, double cellSize, double scale) {
         Point position = coin.getPos();
         if (!snakeRenderer.isInsideBoard(position)) {

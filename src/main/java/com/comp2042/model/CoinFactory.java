@@ -36,6 +36,7 @@ public class CoinFactory {
             );
         }
 
+        // Roll 1-in-12 for each special coin; all other rolls fall back to a standard red coin.
         int roll = random.nextInt(12);
         if (roll == 1) {
             return new GoldCoin(
@@ -64,6 +65,7 @@ public class CoinFactory {
                     portalPair
             );
         }
+        // Only spawn a silver coin if no dynamic obstacles are already on the board.
         if (roll == 4 && !obstacle.hasDynamicObstacles()) {
             return new SilverCoin(
                     game.getWidth(),
